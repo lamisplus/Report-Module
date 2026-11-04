@@ -223,7 +223,7 @@ public class EACReportQuery {
             "            WHERE lt.viral_load_indication not in (302, 719, 0) and lt.viral_load_indication is not null AND lt.archived = 0 AND lr.date_result_reported BETWEEN ?2 AND ?3 and lr.archived = 0\n" +
             "            and lr.archived = 0 and ls.archived = 0 \n" +
             "            AND REGEXP_REPLACE(REGEXP_REPLACE(TRIM(lr.result_reported), '[^0-9.]', '', 'g'), '\\.$', '' ) ~ '^[0-9]+(\\.[0-9]+)?$' \n" +
-            "            AND REGEXP_REPLACE(REGEXP_REPLACE(TRIM(lr.result_reported), '[^0-9.]', '', 'g'), '\\.$', '' )::numeric > 999 AND lr.archived = 0 AND ls.archived = 0 \n" +
+            "            AND CAST(REGEXP_REPLACE(REGEXP_REPLACE(TRIM(lr.result_reported), '[^0-9.]', '', 'g'), '\\.$', '' ) AS numeric) > 999 AND lr.archived = 0 AND ls.archived = 0 \n" +
             "    ) \n" +
             "    select \n" +
             "        dfe.person_uuid, vl.result_reported, vl.date_result_reported, vl.date_sample_collected, vl.indication, \n" +
