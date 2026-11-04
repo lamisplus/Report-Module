@@ -652,6 +652,7 @@ public class Constants {
                     "Index Contact's Address",
                     "Notification Method",
                     "Attempts",
+                    "ICT Setting",
                     "Known HIV Positive",
                     "Date of HTS (dd-mm-yyyy)",
                     "HIV Test Result",

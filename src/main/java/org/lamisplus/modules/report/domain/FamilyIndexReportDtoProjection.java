@@ -34,6 +34,7 @@ public interface FamilyIndexReportDtoProjection {
         LocalDate getDateTestedHiv();
         String getHivTestResult();
         String getOnArt();
+        String getHtsEntrypoint();
         LocalDate getDateEnrolledArt();
         String getUan();
         LocalDate getDateEnrolledOvc();

@@ -1238,7 +1238,7 @@ public class GenerateExcelDataHelper {
 					map.put(index++, getStringValue(familyIndex.getSurname()));
 					map.put(index++, getStringValue(familyIndex.getFirstName()));
 					map.put(index++, getStringValue(familyIndex.getClientCode()));
-                    map.put(index++, getStringValue(familyIndex.getEntryPoint()));
+                    map.put(index++, getStringValue(familyIndex.getHtsEntrypoint()));
 					map.put(index++, getStringValue(familyIndex.getClientCategory()));
 					map.put(index++, familyIndex.getDateOfService());
 					map.put(index++, getStringValue(String.valueOf(familyIndex.getOfferedPns())));
@@ -1253,6 +1253,7 @@ public class GenerateExcelDataHelper {
 					map.put(index++, getStringValue(String.valueOf(familyIndex.getAddress())));
 					map.put(index++, getStringValue(String.valueOf(familyIndex.getNotificationMethod())));
 					map.put(index++, getStringValue(String.valueOf(familyIndex.getAttempts())));
+					map.put(index++, getStringValue(String.valueOf(familyIndex.getEntryPoint())));
                     map.put(index++, getStringValue(String.valueOf(familyIndex.getKnownHivPositive())));
                     map.put(index++, familyIndex.getDateTestedHiv());
                     map.put(index++, getStringValue(String.valueOf(familyIndex.getHivTestResult())));
