@@ -82,7 +82,7 @@ public class PMTCTReportQuery {
             "LEFT JOIN base_organisation_unit facility_lga ON facility_lga.id = CAST (pp.organization->'id' AS INTEGER)\n" +
             ") dt)\n" +
             "SELECT bio.state, bio.lga, bio.facilityName, bio.personUuid, bio.hospitalNumber, bio.age, bio.maritalStatus, hts.setting, hts.facilitySetting, \n" +
-            "pr.date, pr.gravida, pr.parity, hts.previouslyKnownHivPositive, hts.typeOfHivTest, hts.hivEarlyDetect, hts.hivEarlyDetectViralLoad, hts.dateOfVisit, \n" +
+            "pr.date, pr.gravida, pr.parity, hts.previouslyKnownHivPositive, hts.typeOfHivTest, hts.hivEarlyDetect, hts.hivEarlyDetectViralLoad, CASE WHEN hts.testingType != 'RETESTING' THEN hts.dateOfVisit, \n" +
             "hts.finalHivTestResult, hts.knownPositive, hts.hbTestResult, hts.hbTreatment, CASE WHEN hts.hepatitisC IS NOT NULL THEN hts.dateOfVisit ELSE NULL END AS dateTestedForHepatitisC, hts.hepatitisC, hts.syphilisTestResult, hts.syphilisTreatment, hts.dateOfMaternalRestesting,\n" +
             "hts.maternalRestesting, hts.tbScreeningStatus, hts.tbReferred, hts.partnerTestedHiv, hts.partnerTestedSyphilis, hts.partnerTestedHb, hts.partnerReferal,\n" +
             "CAST((CASE WHEN hts.entryPoint = 'HTS_ENTRY_POINT_FACILITY' AND hts.facilitySettingRaw IN ('FACILITY_HTS_TEST_SETTING_ANC', 'FACILITY_HTS_TEST_SETTING_RETESTING', 'FACILITY_HTS_TEST_SETTING_L&D', 'FACILITY_HTS_TEST_SETTING_POST_NATAL_WARD_BREASTFEEDING') THEN ''\n" +
