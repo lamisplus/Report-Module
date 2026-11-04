@@ -565,8 +565,8 @@ public class RADETReportQueries {
             "FROM hiv_art_pharmacy h\n" +
             "INNER JOIN jsonb_array_elements(h.extra -> 'regimens') WITH ORDINALITY p(pharmacy_object) ON TRUE\n" +
             "INNER JOIN hiv_regimen hr ON hr.description = CAST(p.pharmacy_object ->> 'regimenName' AS VARCHAR)\n" +
-            "INNER JOIN hiv_regimen_type hrt ON hrt.id = hr.regimen_type_id  AND hrt.id IN (15) AND hrt.id NOT IN (1,2,3,4,14, 16)\n" +
-            "WHERE hrt.id IN (15) AND h.archived = 0 AND hr.description ILIKE '%Isoniazid%'\n" +
+            "INNER JOIN hiv_regimen_type hrt ON hrt.id = hr.regimen_type_id  AND hrt.id IN (15, 9) AND hrt.id NOT IN (1,2,3,4,14, 16)\n" +
+            "WHERE hrt.id IN (15, 9) AND h.archived = 0 AND hr.description ILIKE '%Isoniazid%'\n" +
             ") AS ic WHERE ic.rnk = 1 ),\n" +
             " cervical_cancer AS (select * from (select  ho.person_uuid AS person_uuid90, ho.date_of_observation AS dateOfCervicalCancerScreening,\n" +
             "ho.data ->> 'screenTreatmentMethodDate' AS treatmentMethodDate,cc_type.display AS cervicalCancerScreeningType,\n" +
