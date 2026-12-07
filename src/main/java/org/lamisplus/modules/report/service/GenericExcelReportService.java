@@ -9,7 +9,9 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.lamisplus.modules.report.domain.SectionLayoutDefForGroup;
 import org.lamisplus.modules.report.domain.dto.*;
+
 
 import org.springframework.stereotype.Service;
 
@@ -31,6 +33,7 @@ import java.util.List;
 public class GenericExcelReportService {
 
     private final ReportLayoutResolver layoutResolver;
+    private final SectionLayoutRegistryForGroup layoutRegistryForGroup;
 
     private static final String FORM_VERSION = "Version November 2025";
 
@@ -53,9 +56,38 @@ public class GenericExcelReportService {
             int freezeAfterRow = rowIndex;
 
             for (ReportSectionDTO section : report.getSections()) {
+
+                SectionLayoutDefForGroup groupedLayout =
+                        layoutRegistryForGroup.find(section.getSectionType());
+
+                if (groupedLayout != null) {
+                    rowIndex = writeGroupedSection(
+                            sheet,
+                            theme,
+                            section,
+                            groupedLayout,
+                            rowIndex,
+                            totalColumns
+                    );
+                    continue;
+                }
+
                 SectionLayoutDef layout = layoutResolver.resolve(section);
-                rowIndex = writeSection(sheet, theme, section, layout, rowIndex, totalColumns);
+
+                rowIndex = writeSection(
+                        sheet,
+                        theme,
+                        section,
+                        layout,
+                        rowIndex,
+                        totalColumns
+                );
             }
+
+//            for (ReportSectionDTO section : report.getSections()) {
+//                SectionLayoutDef layout = layoutResolver.resolve(section);
+//                rowIndex = writeSection(sheet, theme, section, layout, rowIndex, totalColumns);
+//            }
 
             rowIndex++; // one blank row separating the data from the sign-off block
             writeSignOffFooter(sheet, theme, rowIndex, totalColumns);
@@ -237,13 +269,340 @@ public class GenericExcelReportService {
     }
 
     private int widestSectionColumnCount(ReportProjectionDTO report) {
+
         int widest = 0;
+
         for (ReportSectionDTO section : report.getSections()) {
-            SectionLayoutDef layout = layoutResolver.resolve(section);
-            widest = Math.max(widest, layoutResolver.flatten(layout).size());
+
+            SectionLayoutDefForGroup grouped =
+                    layoutRegistryForGroup.find(section.getSectionType());
+
+            if (grouped != null) {
+
+                for (LayoutBlockDef block : grouped.getBlocks()) {
+
+                    int count = 0;
+
+                    for (ColumnGroupDef group : block.getColumnGroups()) {
+                        count += group.getColumns().size();
+                    }
+
+                    widest = Math.max(widest, count);
+                }
+
+                continue;
+            }
+
+            SectionLayoutDef layout =
+                    layoutResolver.resolve(section);
+
+            widest = Math.max(
+                    widest,
+                    layoutResolver.flatten(layout).size()
+            );
         }
-        return widest + 1; // + row label column
+
+        return widest + 1;
     }
+//    private int widestSectionColumnCount(ReportProjectionDTO report) {
+//        int widest = 0;
+//        for (ReportSectionDTO section : report.getSections()) {
+//            SectionLayoutDef layout = layoutResolver.resolve(section);
+//            widest = Math.max(widest, layoutResolver.flatten(layout).size());
+//        }
+//        return widest + 1; // + row label column
+//    }
+private int writeGroupedSection(
+        Sheet sheet,
+        ExcelTheme theme,
+        ReportSectionDTO section,
+        SectionLayoutDefForGroup layout,
+        int rowIndex,
+        int totalColumns) {
+
+    Row titleRow = sheet.createRow(rowIndex++);
+
+    titleRow.setHeightInPoints(18f);
+
+    Cell titleCell = titleRow.createCell(0);
+    titleCell.setCellValue(section.getTitle());
+    titleCell.setCellStyle(theme.getSectionTitle());
+
+    for (int c = 1; c < totalColumns; c++) {
+        titleRow.createCell(c).setCellStyle(theme.getSectionTitle());
+    }
+
+    sheet.addMergedRegion(
+            new CellRangeAddress(
+                    titleRow.getRowNum(),
+                    titleRow.getRowNum(),
+                    0,
+                    totalColumns - 1
+            )
+    );
+
+    for (LayoutBlockDef block : layout.getBlocks()) {
+
+        /*
+         * Block title
+         */
+        Row blockTitleRow = sheet.createRow(rowIndex++);
+
+        Cell blockTitleCell = blockTitleRow.createCell(0);
+        blockTitleCell.setCellValue(block.getTitle());
+        blockTitleCell.setCellStyle(theme.getHeader());
+
+        for (int c = 1; c < totalColumns; c++) {
+            blockTitleRow.createCell(c).setCellStyle(theme.getHeader());
+        }
+
+        sheet.addMergedRegion(
+                new CellRangeAddress(
+                        blockTitleRow.getRowNum(),
+                        blockTitleRow.getRowNum(),
+                        0,
+                        totalColumns - 1
+                )
+        );
+
+        /*
+         * Flatten block columns
+         */
+        List<ColumnDef> resolved = new java.util.ArrayList<>();
+
+        for (ColumnGroupDef group : block.getColumnGroups()) {
+            resolved.addAll(group.getColumns());
+        }
+
+        int[] spans =
+                computeColumnSpans(
+                        resolved.size(),
+                        totalColumns - 1
+                );
+
+        /*
+         * Header row
+         */
+        Row headerRow = sheet.createRow(rowIndex++);
+
+        Cell rowHeader = headerRow.createCell(0);
+        rowHeader.setCellValue(
+                layout.getRowLabelHeader() == null
+                        ? ""
+                        : layout.getRowLabelHeader()
+        );
+        rowHeader.setCellStyle(theme.getHeader());
+
+        int col = 1;
+
+        for (int i = 0; i < resolved.size(); i++) {
+
+            ColumnDef column = resolved.get(i);
+
+            Cell headerCell = headerRow.createCell(col);
+            headerCell.setCellValue(column.getHeader());
+            headerCell.setCellStyle(theme.getHeader());
+
+            int span = spans[i];
+
+            for (int cc = col + 1; cc < col + span; cc++) {
+                headerRow.createCell(cc)
+                        .setCellStyle(theme.getHeader());
+            }
+
+            if (span > 1) {
+                sheet.addMergedRegion(
+                        new CellRangeAddress(
+                                headerRow.getRowNum(),
+                                headerRow.getRowNum(),
+                                col,
+                                col + span - 1
+                        )
+                );
+            }
+
+            col += span;
+        }
+
+        /*
+         * IMPORTANT:
+         * Find ONLY the row that belongs to this block.
+         */
+        ReportRowDTO matchingRow = null;
+
+        for (ReportRowDTO dto : section.getRows()) {
+
+            if (dto.getRowLabel() != null
+                    && block.getRowLabel() != null
+                    && block.getRowLabel()
+                    .equalsIgnoreCase(dto.getRowLabel())) {
+
+                matchingRow = dto;
+                break;
+            }
+        }
+
+        if (matchingRow == null) {
+            rowIndex++;
+            continue;
+        }
+
+        /*
+         * Render single row
+         */
+        Row row = sheet.createRow(rowIndex++);
+
+        Cell labelCell = row.createCell(0);
+        labelCell.setCellValue(matchingRow.getRowLabel());
+        labelCell.setCellStyle(theme.labelStyle(1, false));
+
+        col = 1;
+
+        for (int i = 0; i < resolved.size(); i++) {
+
+            ColumnDef column = resolved.get(i);
+
+            int span = spans[i];
+
+            writeValue(
+                    row,
+                    col,
+                    span,
+                    matchingRow,
+                    column.getKey(),
+                    theme,
+                    1,
+                    false,
+                    sheet
+            );
+
+            col += span;
+        }
+
+        rowIndex++;
+    }
+
+    return rowIndex;
+}
+
+//    private int writeGroupedSection(
+//            Sheet sheet,
+//            ExcelTheme theme,
+//            ReportSectionDTO section,
+//            SectionLayoutDefForGroup layout,
+//            int rowIndex,
+//            int totalColumns) {
+//
+//        Row titleRow = sheet.createRow(rowIndex++);
+//
+//        Cell titleCell = titleRow.createCell(0);
+//        titleCell.setCellValue(section.getTitle());
+//        titleCell.setCellStyle(theme.getSectionTitle());
+//
+//        for (int c = 1; c < totalColumns; c++) {
+//            titleRow.createCell(c).setCellStyle(theme.getSectionTitle());
+//        }
+//
+//        sheet.addMergedRegion(
+//                new CellRangeAddress(
+//                        titleRow.getRowNum(),
+//                        titleRow.getRowNum(),
+//                        0,
+//                        totalColumns - 1
+//                )
+//        );
+//
+//        for (LayoutBlockDef block : layout.getBlocks()) {
+//
+//            Row blockTitleRow = sheet.createRow(rowIndex++);
+//
+//            Cell blockCell = blockTitleRow.createCell(0);
+//            blockCell.setCellValue(block.getTitle());
+//            blockCell.setCellStyle(theme.getHeader());
+//
+//            List<ColumnDef> resolved = new java.util.ArrayList<>();
+//
+//            for (ColumnGroupDef group : block.getColumnGroups()) {
+//                resolved.addAll(group.getColumns());
+//            }
+//
+//            int[] spans =
+//                    computeColumnSpans(
+//                            resolved.size(),
+//                            totalColumns - 1
+//                    );
+//
+//            Row headerRow = sheet.createRow(rowIndex++);
+//
+//            headerRow.createCell(0)
+//                    .setCellValue(layout.getRowLabelHeader());
+//
+//            int col = 1;
+//
+//            for (int i = 0; i < resolved.size(); i++) {
+//
+//                ColumnDef column = resolved.get(i);
+//
+//                Cell cell = headerRow.createCell(col);
+//                cell.setCellValue(column.getHeader());
+//                cell.setCellStyle(theme.getHeader());
+//
+//                int span = spans[i];
+//
+//                if (span > 1) {
+//                    sheet.addMergedRegion(
+//                            new CellRangeAddress(
+//                                    headerRow.getRowNum(),
+//                                    headerRow.getRowNum(),
+//                                    col,
+//                                    col + span - 1
+//                            )
+//                    );
+//                }
+//
+//                col += span;
+//            }
+//
+//            int position = 0;
+//
+//            for (ReportRowDTO dto : section.getRows()) {
+//
+//                position++;
+//
+//                Row row = sheet.createRow(rowIndex++);
+//
+//                Cell labelCell = row.createCell(0);
+//                labelCell.setCellValue(dto.getRowLabel());
+//
+//                col = 1;
+//
+//                for (int i = 0; i < resolved.size(); i++) {
+//
+//                    ColumnDef column = resolved.get(i);
+//
+//                    int span = spans[i];
+//
+//                    writeValue(
+//                            row,
+//                            col,
+//                            span,
+//                            dto,
+//                            column.getKey(),
+//                            theme,
+//                            position,
+//                            false,
+//                            sheet
+//                    );
+//
+//                    col += span;
+//                }
+//            }
+//
+//            rowIndex++;
+//        }
+//
+//        return rowIndex;
+//    }
 
     private void applyColumnWidths(Sheet sheet, int columnCount) {
         sheet.setColumnWidth(0, 26 * 256); // row label column, wide enough for age-group/recency text
