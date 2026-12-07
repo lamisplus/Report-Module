@@ -83,6 +83,7 @@ public class PMTCTReportQuery {
             "SELECT facility_id, patient_uuid, date_of_visit, client_code,\n" +
             "setting, observation, ROW_NUMBER() OVER (PARTITION BY patient_uuid ORDER BY date_of_visit DESC) rnnk\n" +
             "FROM hts_encounter WHERE archived IS FALSE AND facility_id = ?1 AND date_of_visit BETWEEN ?2 AND ?3 AND observation->>'testingType' = 'RETESTING'\n" +
+            "AND observation ->> 'facilitySetting' IN ('COMMUNITY_HTS_TEST_SETTING_CONGREGATIONAL_SETTING', 'COMMUNITY_HTS_TEST_SETTING_DELIVERY_HOMES', 'FACILITY_HTS_TEST_SETTING_SPOKE_HEALTH_FACILITY', 'COMMUNITY_HTS_TEST_SETTING_TBA_ORTHODOX', 'COMMUNITY_HTS_TEST_SETTING_TBA_RT-HCW', 'FACILITY_HTS_TEST_SETTING_ANC', 'FACILITY_HTS_TEST_SETTING_L&D', 'FACILITY_HTS_TEST_SETTING_POST_NATAL_WARD_BREASTFEEDING', 'FACILITY_HTS_TEST_SETTING_L&D')\n" +
             ")subQ \n" +
             "LEFT JOIN base_application_codeset bac ON bac.code = observation->'partnerInfo'->>'referral'\n" +
             "LEFT JOIN base_application_codeset bacTbStatus ON bacTbStatus.code = observation->>'tbScreeningStatus'\n" +
