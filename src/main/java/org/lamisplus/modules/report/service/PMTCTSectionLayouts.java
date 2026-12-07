@@ -34,13 +34,6 @@ public class PMTCTSectionLayouts {
         registry.register("PCR_SAMPLE", pcrSampleBreakdownLayout(""));
         registry.register("DNA_PCR", dnaPcrBreakdownLayout(""));
         registry.register("INFANT_OUTCOME", infantOutcomeBreakdownLayout(""));
-//        registry.register("PREP_FOLLOWUP", populationPrepFollowUpBreakdownLayout("Population Type"));
-//        registry.register("PREP_TYPE_FOLLOWUP", prepFollowUpTypeLayout());
-//        registry.register("PREP_SEROCONVERTED", populationPrepSeroBreakdownLayout("Population Type"));
-//        registry.register("PREP_TYPE_SEROCONVERTED", prepSeroTypeLayout());
-//        registry.register("PEP_FOLLOWUP", populationPepFollowUpBreakdownLayout("Mode of Exposure"));
-//        registry.register("PEP_VIRAL_LOAD", populationPepViralLoadBreakdownLayout("Viral Load Result"));
-
     }
 
     private static SectionLayoutDef ancBreakdownLayout(String rowLabelHeader) {
