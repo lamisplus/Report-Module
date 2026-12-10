@@ -30,7 +30,7 @@ WITH all_records AS (
                                INNER JOIN base_organisation_unit facility_state ON facility_state.id = facility_lga.parent_organisation_unit_id
                                INNER JOIN base_organisation_unit_identifier boui ON boui.organisation_unit_id = facility_id AND boui.name='DATIM_ID'
                                INNER JOIN hiv_enrollment_commencement h ON h.person_uuid = p.uuid
-                      WHERE p.facility_id = 1771 AND p.archived = 0
+                      WHERE p.facility_id = :facilityId AND p.archived = 0
     ),
          hivEnrollment AS (
              SELECT person_uuid personUuid101, unique_id uniqueId, date_art_started artStartDate, dateEnrolled, hrt.description regimenLineAtStart, is_kp, kp_typology_id,
@@ -41,7 +41,7 @@ WITH all_records AS (
                                                                                                                                       tpt_medication, tpt_dose, tpt_start_date, tpt_completed, tpt_completion_date,COALESCE(cd4_at_art_start, cd4_percentage) AS cd_4,
                                                                                                                                       ROW_NUMBER() OVER (PARTITION BY person_uuid ORDER by visit_date DESC) rnkk
                                                                                                                                   FROM hiv_enrollment_commencement
-                                                                                                                                  WHERE archived = 0 AND visit_date BETWEEN '1901-01-01' AND :endDate AND facility_id = 1771 AND CAST(regimen_line_id AS INTEGER) IN (1,2,3,4,14, 16)
+                                                                                                                                  WHERE archived = 0 AND visit_date BETWEEN '1901-01-01' AND :endDate AND facility_id = :facilityId AND CAST(regimen_line_id AS INTEGER) IN (1,2,3,4,14, 16)
                                                                                                                               ) sub
                                                                                                                                   LEFT JOIN base_application_codeset eSetting ON eSetting.code = sub.enrollment_setting
                                                                                                                                   LEFT JOIN base_application_codeset ecareEntry ON ecareEntry.code = sub.care_entry_point_id
@@ -79,7 +79,7 @@ WITH all_records AS (
 	LEFT JOIN base_application_codeset bac ON bac.id = hac.clinical_stage_id
 	LEFT JOIN base_application_codeset preg ON preg.code = hac.pregnancy_status
 	LEFT JOIN base_application_codeset tbs ON tbs.id = CASE WHEN hac.tb_status ~ '^[0-9]+$' THEN CAST(hac.tb_status AS INTEGER) ELSE 0 END
-	WHERE hac.archived = 0 AND he.archived = 0 AND tvs.archived = 0 AND he.facility_id = 1771  AND hac.visit_date BETWEEN '1901-01-01' AND :endDate) subQ where rnkkkk = 1
+	WHERE hac.archived = 0 AND he.archived = 0 AND tvs.archived = 0 AND he.facility_id = :facilityId  AND hac.visit_date BETWEEN '1901-01-01' AND :endDate) subQ where rnkkkk = 1
 	),
 	sample_collection_date AS (
 	  SELECT sample.date_sample_collected as dateOfViralLoadSampleCollection, patient_uuid as person_uuid120  FROM (
@@ -90,7 +90,7 @@ WITH all_records AS (
 	AND  lt.viral_load_indication !=719
 	AND sm.date_sample_collected IS NOT null
 	 )as sample
-	WHERE sample.rnkk = 1 AND sample.facility_id = 1771),
+	WHERE sample.rnkk = 1 AND sample.facility_id = :facilityId),
 	tbstatus as (
 	WITH cs AS (
 	WITH FilteredObservations AS (
@@ -190,7 +190,7 @@ WITH all_records AS (
 	 AND lr.date_result_reported >= '1901-01-01'
 	 AND lr.result_reported is NOT NULL
 	 AND lr.archived = 0
-	 AND lr.facility_id = 1771
+	 AND lr.facility_id = :facilityId
 	) as tblam
 	  WHERE
 	tblam.rank2333 = 1
@@ -209,7 +209,7 @@ WITH all_records AS (
 	)as vl_result
 	WHERE vl_result.rank2 = 1 AND vl_result.dateOfCurrentViralLoad <= :endDate
 	AND (vl_result.vlArchived = 0 OR vl_result.vlArchived is null)
-	AND  vl_result.vlFacility = 1771
+	AND  vl_result.vlFacility = :facilityId
 	),
 	labCD4 AS (SELECT * FROM (
 	SELECT sm.patient_uuid AS cd4_person_uuid,  sm.result_reported as cd4Lb,sm.date_result_reported as dateOfCD4Lb, ROW_NUMBER () OVER (PARTITION BY sm.patient_uuid ORDER BY date_result_reported DESC) as rnk
@@ -218,7 +218,7 @@ WITH all_records AS (
 	WHERE lt.lab_test_id IN (1, 50)
 	AND sm. date_result_reported IS NOT NULL
 	AND sm.archived = 0
-	AND sm.facility_id = 1771
+	AND sm.facility_id = :facilityId
 	AND CAST(sm.date_result_reported AS DATE) <= :endDate
 	 )as cd4_result
 	WHERE  cd4_result.rnk = 1
@@ -231,7 +231,7 @@ WITH all_records AS (
 	WHERE lt.lab_test_id IN (65, 66, 51, 64, 67, 72, 71, 86, 58, 73)
 	 AND sm.archived = 0 AND date_sample_collected IS NOT null
 	 AND sm.date_sample_collected <= :endDate
-	 AND sm.facility_id = 1771
+	 AND sm.facility_id = :facilityId
 	 )as sample
 	 WHERE sample.rnkk = 1
 	),
@@ -256,7 +256,7 @@ WITH all_records AS (
 	 INNER JOIN laboratory_test lt on lt.id = sm.test_id
 	 LEFT JOIN laboratory_result lr ON lt.id = lr.test_id
 	 WHERE lt.lab_test_id IN (65, 51, 64, 67, 72, 71, 86, 58, 73, 66) and sm.archived = 0 AND sm.date_sample_collected IS NOT NULL
-	  AND sm.facility_id = 1771
+	  AND sm.facility_id = :facilityId
 	) AS tbSubQ where rnkkk = 1
 	GROUP BY tbSubQ.personTbResult, tbSubQ.dateofTbDiagnosticResultReceived, tbSubQ.dateOfTbSampleCollected, tbDiagnosticResult)
 	SELECT * FROM tb_test),
@@ -269,7 +269,7 @@ WITH all_records AS (
 	 person_uuid as tbTreatmentPersonUuid,
 	 ROW_NUMBER() OVER ( PARTITION BY person_uuid ORDER BY date_of_observation DESC)
 	FROM public.hiv_observation WHERE type = 'Chronic Care' AND date_of_observation BETWEEN '1901-01-01' AND :endDate
-	AND facility_id = 1771 and archived = 0
+	AND facility_id = :facilityId and archived = 0
 	) tbTreatment WHERE row_number = 1
 	AND tbTreatmentStartDate IS NOT NULL),
 	tbTreatmentNew AS (
@@ -345,7 +345,7 @@ WITH all_records AS (
 	left JOIN base_application_codeset ds_model on ds_model.code = p.dsd_model_type
 	WHERE r.regimen_type_id in (1,2,3,4,14, 16)
 	  AND  p.archived = 0
-	  AND  p.facility_id = 1771
+	  AND  p.facility_id = :facilityId
 	  AND  p.visit_date >= '1901-01-01'
 	  AND  p.visit_date  <= :endDate
 	 ) as pr1
@@ -409,7 +409,7 @@ WITH all_records AS (
 			public.hiv_art_pharmacy h
 		WHERE
 			h.archived = 0
-			AND h.facility_id = 1771
+			AND h.facility_id = :facilityId
 			AND h.visit_date <= '2026-12-31'
 		GROUP BY
 			h.person_uuid
@@ -474,7 +474,7 @@ WITH all_records AS (
 	AND  lt.viral_load_indication IN (302, 305, 304) AND (sm.date_result_reported IS NULL OR CAST(sm.date_result_reported AS DATE) <= :endDate)
 	) pe where row = 1
 	) postEacVl ON postEacVl.patient_uuid = enrolledEac.person_uuid
-	WHERE archived = 0 AND facility_id = 1771)finalEAC WHERE rowkk = 1),
+	WHERE archived = 0 AND facility_id = :facilityId)finalEAC WHERE rowkk = 1),
 	dsd1 as (
 	select person_uuid as person_uuid_dsd_1, dateOfDevolvement, modelDevolvedTo
 	from (select d.person_uuid, d.date_devolved as dateOfDevolvement, bmt.display as modelDevolvedTo,
@@ -520,7 +520,7 @@ WITH all_records AS (
 	SELECT DISTINCT ON (person_id) person_id, biometric_status,
 	MAX(status_date) OVER (PARTITION BY person_id ORDER BY status_date DESC) AS status_date
 	FROM hiv_status_tracker
-	WHERE archived=0 AND facility_id=1771
+	WHERE archived=0 AND facility_id=:facilityId
 	) bst ON bst.person_id = he.person_uuid
 	WHERE he.archived = 0),
 	current_regimen AS (SELECT DISTINCT ON (regiment_table.person_uuid) regiment_table.person_uuid AS person_uuid70,
@@ -832,14 +832,14 @@ WITH all_records AS (
 	  INNER JOIN hiv_regimen_type hrt ON hrt.id=hr.regimen_type_id
 	  INNER JOIN hiv_regimen_resolver hrr ON hrr.regimensys=hr.description
 	 ON hapr.art_pharmacy_id=hap.id
-	 WHERE hap.archived=0 AND hrt.id IN (1,2,3,4,14, 16) AND hap.facility_id = 1771 ) pharm
+	 WHERE hap.archived=0 AND hrt.id IN (1,2,3,4,14, 16) AND hap.facility_id = :facilityId ) pharm
 	)ph WHERE ph.row_number=1
 	  )ph ON ph.person_uuid=pp.uuid
 	  WHERE pp.uuid NOT IN (
 	 SELECT patient_uuid FROM (
 	 SELECT COUNT(ls.patient_uuid), ls.patient_uuid FROM laboratory_sample ls
 	  INNER JOIN laboratory_test lt ON lt.id=ls.test_id AND lt.lab_test_id=16
-	 WHERE ls.archived=0 AND ls.facility_id=1771
+	 WHERE ls.archived=0 AND ls.facility_id=:facilityId
 	 GROUP BY ls.patient_uuid)t )
 	),
 	crytococal_antigen as (
@@ -862,7 +862,7 @@ WITH all_records AS (
 	 AND lr.date_result_reported >= '1901-01-01'
 	 AND lr.result_reported is NOT NULL
 	 AND lr.archived = 0
-	 AND lr.facility_id = 1771
+	 AND lr.facility_id = :facilityId
 	) dt
 	  where
 	rowNum = 1),
@@ -885,14 +885,14 @@ WITH all_records AS (
 	 SELECT DISTINCT ON (cmp.person_uuid)person_uuid AS caseperson, cmp.case_manager_id, CONCAT(cm.first_name, ' ', cm.last_name) AS caseManager FROM (SELECT person_uuid, case_manager_id,
 	 ROW_NUMBER () OVER (PARTITION BY person_uuid ORDER BY id DESC)
 	 FROM case_manager_patients) cmp  INNER JOIN case_manager cm ON cm.id=cmp.case_manager_id
-	 WHERE cmp.row_number=1 AND cm.facility_id=1771),
+	 WHERE cmp.row_number=1 AND cm.facility_id=:facilityId),
 	client_verification AS (
 	 SELECT * FROM (select person_uuid, data->'attempt'->0->>'outcome' AS clientVerificationOutCome,
 	data->'attempt'->0->>'verificationStatus' AS clientVerificationStatus,
 	CAST (data->'attempt'->0->>'dateOfAttempt' AS DATE) AS dateOfOutcome,
 	ROW_NUMBER() OVER ( PARTITION BY person_uuid ORDER BY CAST(data->'attempt'->0->>'dateOfAttempt' AS DATE) DESC)
 	from public.hiv_observation where type = 'Client Verification'
-	AND archived = 0 AND CAST(data->'attempt'->0->>'dateOfAttempt' AS DATE) <= :endDate AND CAST(data->'attempt'->0->>'dateOfAttempt' AS DATE) >= '1901-01-01' AND facility_id = 1771
+	AND archived = 0 AND CAST(data->'attempt'->0->>'dateOfAttempt' AS DATE) <= :endDate AND CAST(data->'attempt'->0->>'dateOfAttempt' AS DATE) >= '1901-01-01' AND facility_id = :facilityId
 	) clientVerification WHERE row_number = 1 AND dateOfOutcome IS NOT NULL )
 SELECT DISTINCT ON (bd.personUuid) personUuid AS uniquePersonUuid,
     bd.*,
