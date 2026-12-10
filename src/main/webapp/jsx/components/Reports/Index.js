@@ -133,7 +133,7 @@ const Reports = props => {
     { key: 'hts-msf', value: 'hts-msf', text: 'HTS Monthly Summary', permissionKey: 'report_hts_msf' }, //TODO: Consider creating a separate permission for HTS_MSF if needed.
     { key: 'prep-msf', value: 'prep-msf', text: 'PrEP Monthly Summary', permissionKey: 'report_prep_monthly_summary_form' },
     { key: 'PMTCT-MSF', value: 'PMTCT-MSF', text: 'PMTCT Monthly Summary', permissionKey: 'report_pmtct_msf' },
-    // { key: 'ART-MSF', value: 'ART-MSF', text: 'ART Monthly Summary', permissionKey: 'report_art_msf' },
+    { key: 'ART-MSF', value: 'ART-MSF', text: 'ART Monthly Summary', permissionKey: 'report_art_msf' },
 
   ];
 

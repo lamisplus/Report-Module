@@ -213,15 +213,17 @@ public class EACReportQuery {
             "        SELECT \n" +
             "                lt.patient_uuid, \n" +
             "                CAST(ls.date_sample_collected AS DATE) AS date_sample_collected, \n" +
-            "                lr.result_reported, \n" +
+            "                lr.result_reported, REGEXP_REPLACE(REGEXP_REPLACE(lr.result_reported, '[^0-9.]', '', 'g'), '\\.$' ,'') AS cleaned_result_reported,\n" +
             "                CAST(lr.date_result_reported AS DATE) AS date_result_reported, \n" +
             "                bac.display as indication \n" +
             "            FROM laboratory_test lt \n" +
             "            LEFT JOIN laboratory_sample ls ON ls.test_id = lt.id AND ls.archived = 0 \n" +
-            "            LEFT JOIN laboratory_result lr ON lr.test_id = lt.id AND lr.date_result_reported BETWEEN ?2 AND ?3 and lr.archived = 0 \n" +
+            "            LEFT JOIN laboratory_result lr ON lr.test_id = lt.id \n" +
             "            LEFT JOIN base_application_codeset bac on bac.id = lt.viral_load_indication \n" +
-            "            WHERE lt.viral_load_indication not in (302, 719, 0) and lt.viral_load_indication is not null AND lt.archived = 0 \n" +
+            "            WHERE lt.viral_load_indication not in (302, 719, 0) and lt.viral_load_indication is not null AND lt.archived = 0 AND lr.date_result_reported BETWEEN ?2 AND ?3 and lr.archived = 0\n" +
             "            and lr.archived = 0 and ls.archived = 0 \n" +
+            "            AND REGEXP_REPLACE(REGEXP_REPLACE(TRIM(lr.result_reported), '[^0-9.]', '', 'g'), '\\.$', '' ) ~ '^[0-9]+(\\.[0-9]+)?$' \n" +
+            "            AND CAST(REGEXP_REPLACE(REGEXP_REPLACE(TRIM(lr.result_reported), '[^0-9.]', '', 'g'), '\\.$', '' ) AS numeric) > 999 AND lr.archived = 0 AND ls.archived = 0 \n" +
             "    ) \n" +
             "    select \n" +
             "        dfe.person_uuid, vl.result_reported, vl.date_result_reported, vl.date_sample_collected, vl.indication, \n" +

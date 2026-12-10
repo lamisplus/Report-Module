@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
+
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -29,6 +31,7 @@ public class MsfReportController {
     private final HtsReportBuilderService builderService;
     private final PrEPReportBuilderService  prEPBuilderService;
     private final PMTCTReportBuilderService pmtctBuilderService;
+    private final ArtMsfReportBuilderService artMsfReportBuilderService;
     private final GenericExcelReportService excelService;
     private final GenericPdfReportService pdfService;
 
@@ -153,6 +156,7 @@ public class MsfReportController {
             @ApiResponse(code = 400, message = "Invalid date supplied"),
             @ApiResponse(code = 500, message = "Internal server error")
     })
+
     @GetMapping("/pmtct_msf")
     public ResponseEntity<ByteArrayResource> exportPmtctMsf(
             @RequestParam("facilityId") Long facilityId,
@@ -176,6 +180,51 @@ public class MsfReportController {
             case "xlsx":
                 fileBytes = excelService.generate(dto);
                 fileName = String.format("PMTCT_MSF_%s.xlsx", month);
+                mediaType = EXCEL_MEDIA_TYPE;
+                break;
+
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported format. Use 'excel' or 'pdf'");
+        }
+
+        ByteArrayResource resource = new ByteArrayResource(fileBytes);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + fileName + "\"")
+                .header(HttpHeaders.CACHE_CONTROL,
+                        "no-cache, no-store, must-revalidate")
+                .header("Pragma", "no-cache")
+                .header("Expires", "0")
+                .contentLength(fileBytes.length)
+                .contentType(MediaType.parseMediaType(mediaType))
+                .body(resource);
+    }
+
+    @GetMapping("/art_msf")
+    public ResponseEntity<ByteArrayResource> exportArtMsf(
+            @RequestParam("facilityId") Long facilityId,
+            @RequestParam("month") String month,
+            @RequestParam(defaultValue = "excel") String format) throws IOException {
+
+        ReportProjectionDTO dto = artMsfReportBuilderService.build(facilityId, month);
+
+        byte[] fileBytes;
+        String fileName;
+        String mediaType;
+
+        switch (format.toLowerCase()) {
+            case "pdf":
+                fileBytes = pdfService.generate(dto);
+                fileName = String.format("ART_MSF_%s.pdf", month);
+                mediaType = PDF_MEDIA_TYPE;
+                break;
+
+            case "excel":
+            case "xlsx":
+                fileBytes = excelService.generate(dto);
+                fileName = String.format("ART_MSF_%s.xlsx", month);
                 mediaType = EXCEL_MEDIA_TYPE;
                 break;
 
